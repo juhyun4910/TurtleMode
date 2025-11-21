@@ -38,43 +38,54 @@
 ## 프로젝트 구조
 
 ```
-app/
-├── src/
-│   ├── core/
-│   │   ├── navigation/       # 네비게이션 설정
-│   │   │   ├── AuthNavigator.tsx
-│   │   │   ├── MainTabNavigator.tsx
-│   │   │   ├── RootNavigator.tsx
-│   │   │   └── types.ts
-│   │   └── store/            # Zustand 스토어
-│   │       ├── useAuthStore.ts
-│   │       └── useBlockingStore.ts
+TurtleMode/
+├── app/                     # 메인 애플리케이션
+│   ├── src/
+│   │   ├── core/
+│   │   │   ├── navigation/       # 네비게이션 설정
+│   │   │   │   ├── AuthNavigator.tsx
+│   │   │   │   ├── MainTabNavigator.tsx
+│   │   │   │   ├── RootNavigator.tsx
+│   │   │   │   └── types.ts
+│   │   │   └── store/            # Zustand 스토어
+│   │   │       ├── useAuthStore.ts
+│   │   │       └── useBlockingStore.ts
+│   │   │
+│   │   ├── features/
+│   │   │   ├── auth/screens/
+│   │   │   │   ├── LoginScreen.tsx
+│   │   │   │   ├── OnboardingScreen.tsx
+│   │   │   │   └── PermissionScreen.tsx
+│   │   │   ├── blocking/screens/
+│   │   │   │   └── BlockingScreen.tsx
+│   │   │   ├── dashboard/screens/
+│   │   │   │   └── DashboardScreen.tsx
+│   │   │   ├── notification/screens/
+│   │   │   │   └── NotificationScreen.tsx
+│   │   │   └── profile/screens/
+│   │   │       └── ProfileScreen.tsx
+│   │   │
+│   │   └── shared/theme/         # 테마 (색상, 스타일)
+│   │       ├── colors.ts
+│   │       ├── index.ts
+│   │       └── styles.ts
 │   │
-│   ├── features/
-│   │   ├── auth/screens/
-│   │   │   ├── LoginScreen.tsx
-│   │   │   ├── OnboardingScreen.tsx
-│   │   │   └── PermissionScreen.tsx
-│   │   ├── blocking/screens/
-│   │   │   └── BlockingScreen.tsx
-│   │   ├── dashboard/screens/
-│   │   │   └── DashboardScreen.tsx
-│   │   ├── notification/screens/
-│   │   │   └── NotificationScreen.tsx
-│   │   └── profile/screens/
-│   │       └── ProfileScreen.tsx
+│   ├── assets/
+│   │   ├── images/
+│   │   │   └── mascot.png        # 거북이 마스코트
+│   │   │   └── turtle.png
+│   │   ├── icon.png
+│   │   ├── splash-icon.png
+│   │   ├── adaptive-icon.png
+│   │   └── favicon.png
 │   │
-│   └── shared/theme/         # 테마 (색상, 스타일)
-│       ├── colors.ts
-│       ├── index.ts
-│       └── styles.ts
+│   ├── App.tsx
+│   ├── index.ts
+│   ├── app.json
+│   ├── package.json
+│   └── tsconfig.json
 │
-├── assets/images/
-│   └── mascot.png            # 거북이 마스코트
-│
-├── App.tsx
-├── index.ts
-└── package.json
+└── README.md
 ```
 
 ## 시작하기
@@ -133,6 +144,17 @@ Remove-Item -Recurse -Force node_modules
 npm install
 npx expo start --clear
 ```
+
+## 배포 방법
+
+앱을 실제로 배포하는 방법은 [DEPLOYMENT.md](./DEPLOYMENT.md)를 참고하세요.
+
+**주요 배포 옵션:**
+- **Expo Go**: 개발/테스트용 (현재 사용 중)
+- **EAS Build**: 앱 스토어 배포용 빌드
+- **Google Play / App Store**: 실제 상용 배포
+
+자세한 설정 방법, 비용 정보, 단계별 가이드는 배포 문서에서 확인할 수 있습니다.
 
 ## 라이선스
 
