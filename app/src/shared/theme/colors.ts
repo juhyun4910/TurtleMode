@@ -5,7 +5,7 @@ export const colors = {
     100: '#ffedd5',
     200: '#fed7aa',
     300: '#fdba74',
-    400: '#fb923c',  // HSL: 27 96% 61%
+    400: '#fb923c',  // Main orange color
     500: '#f97316',
     600: '#ea580c',
     700: '#c2410c',
