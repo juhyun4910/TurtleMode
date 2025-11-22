@@ -39,10 +39,6 @@ yarn-error.*
 # Temporary files
 *.log
 
-# IDE
-.idea/
-.vscode/
-
 # Image reference folders
 image2/
 

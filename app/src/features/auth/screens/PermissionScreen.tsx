@@ -1,9 +1,10 @@
-import React from 'react';
+import React, { useEffect } from 'react';
 import { View, Text, StyleSheet, TouchableOpacity, Platform, Alert } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Unlock, BarChart3, Bell, Lightbulb } from 'lucide-react-native';
 import { colors } from '../../../shared/theme/colors';
 import { theme } from '../../../shared/theme';
+import { AppBlockerModule } from '../../../modules/app-blocker';
 import { useAuthStore } from '../../../core/store/useAuthStore';
 
 interface PermissionScreenProps {
@@ -12,24 +13,24 @@ interface PermissionScreenProps {
 
 const permissions = [
   {
-    id: 'accessibility',
+    id: 'overlay',
     Icon: Unlock,
-    title: '접근성 권한',
-    description: '앱을 차단하기 위해 필요해요',
+    title: '다른 앱 위에 표시',
+    description: '공부중에 다른 앱 사용을 금지',
     required: true,
   },
   {
     id: 'usage',
     Icon: BarChart3,
     title: '사용 정보 접근',
-    description: '앱 사용 시간을 측정하기 위해 필요해요',
+    description: '공부중에 다른 앱 사용을 금지',
     required: true,
   },
   {
     id: 'notification',
     Icon: Bell,
-    title: '알림 권한',
-    description: '사용 시간 알림을 보내기 위해 필요해요',
+    title: '알림',
+    description: '공부 시간 표시 및 중요한 이벤트를 놓치지 않게 함',
     required: false,
   },
 ];
@@ -39,10 +40,43 @@ export const PermissionScreen = ({ onComplete }: PermissionScreenProps) => {
   const [isCompleting, setIsCompleting] = React.useState(false);
   const completeOnboarding = useAuthStore((state) => state.completeOnboarding);
 
+  // 권한 상태 확인
+  useEffect(() => {
+    checkPermissions();
+  }, []);
+
+  const checkPermissions = async () => {
+    if (Platform.OS !== 'android') return;
+
+    const granted: string[] = [];
+
+    const hasOverlay = await AppBlockerModule.hasOverlayPermission();
+    if (hasOverlay) granted.push('overlay');
+
+    const hasUsage = await AppBlockerModule.hasUsageStatsPermission();
+    if (hasUsage) granted.push('usage');
+
+    const hasNotif = await AppBlockerModule.hasNotificationPermission();
+    if (hasNotif) granted.push('notification');
+
+    setGrantedPermissions(granted);
+  };
+
   const handlePermission = async (permissionId: string) => {
-    // TODO: 실제 권한 요청 로직 구현
-    // Platform.OS === 'android' 일 때만 접근성 권한 필요
-    setGrantedPermissions([...grantedPermissions, permissionId]);
+    if (Platform.OS !== 'android') return;
+
+    try {
+      if (permissionId === 'overlay') {
+        await AppBlockerModule.requestOverlayPermission();
+        // 권한 설정 화면에서 돌아온 후 재확인
+        setTimeout(checkPermissions, 1000);
+      } else if (permissionId === 'usage') {
+        await AppBlockerModule.requestUsageStatsPermission();
+        setTimeout(checkPermissions, 1000);
+      }
+    } catch (error) {
+      console.error('Permission request failed:', error);
+    }
   };
 
   const handleComplete = async () => {
