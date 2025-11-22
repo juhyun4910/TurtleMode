@@ -6,11 +6,6 @@ import { supabase } from '../lib/supabase';
 
 WebBrowser.maybeCompleteAuthSession();
 
-const redirectUrl = AuthSession.makeRedirectUri({
-  scheme: 'turtlemode',
-  path: 'auth/callback',
-});
-
 export const authService = {
   /**
    * OAuth 로그인 공통 로직
@@ -35,6 +30,16 @@ export const authService = {
       } else {
         // iOS/Android: expo-auth-session 사용
         console.log('[authService] Mobile OAuth 시작');
+
+        // Expo Go에서는 scheme 파라미터가 무시되므로 직접 URL 생성
+        // Expo Go: exp://IP:PORT 사용 (자동 생성)
+        // Production: turtlemode://auth/callback 사용
+        const redirectUrl = AuthSession.makeRedirectUri({
+          path: 'auth/callback',
+        });
+
+        console.log('[authService] Redirect URL:', redirectUrl);
+
         const { data, error } = await supabase.auth.signInWithOAuth({
           provider,
           options: {

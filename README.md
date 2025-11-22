@@ -20,9 +20,7 @@
 - **useBlockingStore** - 차단 그룹 CRUD
 
 ### 미구현 기능
-- 실제 Google 로그인 연동
 - 네이티브 앱 차단 기능 (Android UsageStatsManager 등)
-- 백엔드 서버 연동
 - 실제 앱 사용 시간 추적
 - 푸시 알림
 
@@ -95,6 +93,7 @@ TurtleMode/
 - Node.js 18+
 - npm
 - Expo Go 앱 (모바일 테스트용)
+- Google Cloud Platform OAuth 2.0 클라이언트 설정 (Google 로그인 사용 시)
 
 ### 설치 및 실행
 

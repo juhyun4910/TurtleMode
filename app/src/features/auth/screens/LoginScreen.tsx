@@ -22,14 +22,23 @@ export const LoginScreen = ({ onLogin }: LoginScreenProps) => {
   const [isKakaoLoading, setIsKakaoLoading] = useState(false);
   const signInWithGoogle = useAuthStore((state) => state.signInWithGoogle);
   const signInWithKakao = useAuthStore((state) => state.signInWithKakao);
+  const isOnboarded = useAuthStore((state) => state.isOnboarded);
 
   const handleGoogleLogin = async () => {
     try {
       setIsGoogleLoading(true);
       console.log('[LoginScreen] Google login 시작');
       await signInWithGoogle();
-      console.log('[LoginScreen] Google login 완료, onLogin 호출');
-      onLogin();
+      console.log('[LoginScreen] Google login 완료');
+
+      // 온보딩을 완료하지 않은 신규 사용자만 온보딩 화면으로 이동
+      const currentOnboardingStatus = useAuthStore.getState().isOnboarded;
+      if (!currentOnboardingStatus) {
+        console.log('[LoginScreen] 신규 사용자 - 온보딩 시작');
+        onLogin();
+      } else {
+        console.log('[LoginScreen] 기존 사용자 - 대시보드로 이동');
+      }
     } catch (error) {
       console.error('[LoginScreen] Google login error:', error);
       Alert.alert(
@@ -47,8 +56,16 @@ export const LoginScreen = ({ onLogin }: LoginScreenProps) => {
       setIsKakaoLoading(true);
       console.log('[LoginScreen] Kakao login 시작');
       await signInWithKakao();
-      console.log('[LoginScreen] Kakao login 완료, onLogin 호출');
-      onLogin();
+      console.log('[LoginScreen] Kakao login 완료');
+
+      // 온보딩을 완료하지 않은 신규 사용자만 온보딩 화면으로 이동
+      const currentOnboardingStatus = useAuthStore.getState().isOnboarded;
+      if (!currentOnboardingStatus) {
+        console.log('[LoginScreen] 신규 사용자 - 온보딩 시작');
+        onLogin();
+      } else {
+        console.log('[LoginScreen] 기존 사용자 - 대시보드로 이동');
+      }
     } catch (error) {
       console.error('[LoginScreen] Kakao login error:', error);
       Alert.alert(
