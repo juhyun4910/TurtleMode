@@ -25,6 +25,10 @@ yarn-error.*
 # macOS
 .DS_Store
 
+# IDE
+.idea/
+.vscode/
+
 # Local env files
 .env*.local
 .env
@@ -35,6 +39,12 @@ yarn-error.*
 # Temporary files
 *.log
 
+# IDE
+.idea/
+.vscode/
+
+# Image reference folders
+image2/
+
 # mcp
 .mcp.json
-

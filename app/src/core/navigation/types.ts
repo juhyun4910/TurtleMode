@@ -7,9 +7,16 @@ export type AuthStackParamList = {
   Permission: undefined;
 };
 
+// Dashboard Stack Navigator
+export type DashboardStackParamList = {
+  DashboardHome: undefined;
+  StatisticsDetail: undefined;
+  DailyTimeline: undefined;
+};
+
 // Main Tab Navigator
 export type MainTabParamList = {
-  Dashboard: undefined;
+  Dashboard: NavigatorScreenParams<DashboardStackParamList>;
   Blocking: undefined;
   Notification: undefined;
   Profile: undefined;
