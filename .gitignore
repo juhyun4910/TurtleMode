@@ -34,3 +34,7 @@ yarn-error.*
 
 # Temporary files
 *.log
+
+# mcp
+.mcp.json
+
