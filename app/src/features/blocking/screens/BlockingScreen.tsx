@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import {
   View,
   Text,
@@ -8,13 +8,18 @@ import {
   Modal,
   TextInput,
   Animated,
+  Image,
+  Platform,
+  ScrollView,
+  KeyboardAvoidingView,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { LinearGradient } from 'expo-linear-gradient';
-import { ShieldBan, Lock, Plus, X, Search, Check, Smartphone, ChevronRight } from 'lucide-react-native';
+import { ShieldBan, Lock, Plus, X, Search, Check, Smartphone, ChevronRight, Trash2, Edit3 } from 'lucide-react-native';
 import { colors } from '../../../shared/theme/colors';
 import { theme } from '../../../shared/theme';
 import { useBlockingStore } from '../../../core/store';
+import { AppBlockerModule, type AppInfo } from '../../../modules/app-blocker';
 
 // 샘플 앱 목록 (실제로는 네이티브 모듈에서 가져와야 함)
 const SAMPLE_APPS = [
@@ -48,21 +53,63 @@ export const BlockingScreen = () => {
   const [selectedApps, setSelectedApps] = useState<string[]>([]);
   const [selectedIcon, setSelectedIcon] = useState('🚫');
 
+  // 편집 모드
+  const [editingGroupId, setEditingGroupId] = useState<string | null>(null);
+
+  // 실제 설치된 앱 목록
+  const [installedApps, setInstalledApps] = useState<AppInfo[]>([]);
+  const [isLoadingApps, setIsLoadingApps] = useState(false);
+
+  // 설치된 앱 목록 로드
+  useEffect(() => {
+    loadInstalledApps();
+  }, []);
+
+  const loadInstalledApps = async () => {
+    if (Platform.OS !== 'android') {
+      setInstalledApps(SAMPLE_APPS.map(app => ({ ...app, icon: app.icon })));
+      return;
+    }
+
+    try {
+      setIsLoadingApps(true);
+      const apps = await AppBlockerModule.getInstalledApps();
+      setInstalledApps(apps);
+    } catch (error) {
+      console.error('Failed to load installed apps:', error);
+      // 실패 시 샘플 앱 사용
+      setInstalledApps(SAMPLE_APPS.map(app => ({ ...app, icon: app.icon })));
+    } finally {
+      setIsLoadingApps(false);
+    }
+  };
+
   // 앱 검색
   const [searchQuery, setSearchQuery] = useState('');
 
-  const filteredApps = SAMPLE_APPS.filter((app) =>
+  const filteredApps = installedApps.filter((app) =>
     app.appName.toLowerCase().includes(searchQuery.toLowerCase())
   );
 
   const handleAddGroup = () => {
     if (newGroupName.trim() && selectedApps.length > 0) {
-      addBlockGroup({
-        id: Date.now().toString(),
-        name: newGroupName,
-        apps: selectedApps,
-        isActive: false,
-      });
+      if (editingGroupId) {
+        // 수정 모드
+        const { updateBlockGroup } = useBlockingStore.getState();
+        updateBlockGroup(editingGroupId, {
+          name: newGroupName,
+          apps: selectedApps,
+        });
+        setEditingGroupId(null);
+      } else {
+        // 추가 모드
+        addBlockGroup({
+          id: Date.now().toString(),
+          name: newGroupName,
+          apps: selectedApps,
+          isActive: false,
+        });
+      }
       // 초기화
       setNewGroupName('');
       setNewGroupDescription('');
@@ -70,6 +117,20 @@ export const BlockingScreen = () => {
       setSelectedIcon('🚫');
       setIsAddModalVisible(false);
     }
+  };
+
+  const handleEditGroup = (groupId: string) => {
+    const group = blockGroups.find(g => g.id === groupId);
+    if (group) {
+      setEditingGroupId(groupId);
+      setNewGroupName(group.name);
+      setSelectedApps(group.apps);
+      setIsAddModalVisible(true);
+    }
+  };
+
+  const handleDeleteGroup = (groupId: string) => {
+    removeBlockGroup(groupId);
   };
 
   const toggleAppSelection = (packageName: string) => {
@@ -81,7 +142,7 @@ export const BlockingScreen = () => {
   };
 
   const getAppInfo = (packageName: string) => {
-    return SAMPLE_APPS.find((app) => app.packageName === packageName);
+    return installedApps.find((app) => app.packageName === packageName);
   };
 
   const renderEmptyState = () => (
@@ -112,49 +173,72 @@ export const BlockingScreen = () => {
 
     return (
       <Animated.View style={[styles.groupCard, isActive && styles.groupCardActive]}>
-        <TouchableOpacity
-          style={styles.groupContent}
-          onLongPress={() => removeBlockGroup(item.id)}
-          activeOpacity={0.7}
-        >
-          <View style={[styles.groupIconContainer, isActive && styles.groupIconContainerActive]}>
-            <ShieldBan size={24} color={isActive ? colors.primary[500] : colors.text.secondary} />
-          </View>
-
-          <View style={styles.groupInfo}>
-            <View style={styles.groupHeader}>
-              <Text style={styles.groupName}>{item.name}</Text>
-              {isActive && (
-                <View style={styles.activeBadge}>
-                  <Text style={styles.activeBadgeText}>차단 중</Text>
-                </View>
-              )}
+        <View style={styles.groupContent}>
+          <View style={styles.groupMainContent}>
+            <View style={[styles.groupIconContainer, isActive && styles.groupIconContainerActive]}>
+              <ShieldBan size={24} color={isActive ? colors.primary[500] : colors.text.secondary} />
             </View>
 
-            <View style={styles.appPreviewRow}>
-              {item.apps.slice(0, 4).map((packageName: string, idx: number) => {
-                const appInfo = getAppInfo(packageName);
-                return (
-                  <View
-                    key={packageName}
-                    style={[
-                      styles.appPreviewIcon,
-                      { marginLeft: idx > 0 ? -8 : 0, zIndex: 4 - idx },
-                    ]}
-                  >
-                    <Text style={styles.appPreviewIconText}>{appInfo?.icon || '📱'}</Text>
+            <View style={styles.groupInfo}>
+              <View style={styles.groupHeader}>
+                <Text style={styles.groupName}>{item.name}</Text>
+                {isActive && (
+                  <View style={styles.activeBadge}>
+                    <Text style={styles.activeBadgeText}>차단 중</Text>
                   </View>
-                );
-              })}
-              {item.apps.length > 4 && (
-                <View style={[styles.appPreviewIcon, styles.appPreviewMore, { marginLeft: -8 }]}>
-                  <Text style={styles.appPreviewMoreText}>+{item.apps.length - 4}</Text>
-                </View>
-              )}
-              <Text style={styles.appCountText}>{item.apps.length}개 앱</Text>
+                )}
+              </View>
+
+              <View style={styles.appPreviewRow}>
+                {item.apps.slice(0, 4).map((packageName: string, idx: number) => {
+                  const appInfo = getAppInfo(packageName);
+                  return (
+                    <View
+                      key={packageName}
+                      style={[
+                        styles.appPreviewIcon,
+                        { marginLeft: idx > 0 ? -8 : 0, zIndex: 4 - idx },
+                      ]}
+                    >
+                      {appInfo?.icon && appInfo.icon.startsWith('data:image') ? (
+                        <Image
+                          source={{ uri: appInfo.icon }}
+                          style={styles.appPreviewIconImage}
+                        />
+                      ) : (
+                        <Text style={styles.appPreviewIconText}>{appInfo?.icon || '📱'}</Text>
+                      )}
+                    </View>
+                  );
+                })}
+                {item.apps.length > 4 && (
+                  <View style={[styles.appPreviewIcon, styles.appPreviewMore, { marginLeft: -8 }]}>
+                    <Text style={styles.appPreviewMoreText}>+{item.apps.length - 4}</Text>
+                  </View>
+                )}
+                <Text style={styles.appCountText}>{item.apps.length}개 앱</Text>
+              </View>
             </View>
           </View>
-        </TouchableOpacity>
+
+          {/* 수정/삭제 버튼 */}
+          <View style={styles.groupActions}>
+            <TouchableOpacity
+              style={styles.actionButton}
+              onPress={() => handleEditGroup(item.id)}
+              activeOpacity={0.7}
+            >
+              <Edit3 size={18} color={colors.text.secondary} />
+            </TouchableOpacity>
+            <TouchableOpacity
+              style={styles.actionButton}
+              onPress={() => handleDeleteGroup(item.id)}
+              activeOpacity={0.7}
+            >
+              <Trash2 size={18} color={colors.status.error} />
+            </TouchableOpacity>
+          </View>
+        </View>
 
         <TouchableOpacity
           style={[styles.toggleButton, isActive && styles.toggleButtonActive]}
@@ -237,20 +321,34 @@ export const BlockingScreen = () => {
         transparent={true}
         onRequestClose={() => setIsAddModalVisible(false)}
       >
-        <View style={styles.modalOverlay}>
+        <KeyboardAvoidingView
+          behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+          style={styles.modalOverlay}
+        >
           <View style={styles.modalContent}>
             {/* 모달 핸들 */}
             <View style={styles.modalHandle} />
 
             <View style={styles.modalHeader}>
-              <Text style={styles.modalTitle}>새 차단 그룹</Text>
+              <Text style={styles.modalTitle}>{editingGroupId ? '그룹 수정' : '새 차단 그룹'}</Text>
               <TouchableOpacity
                 style={styles.closeButtonContainer}
-                onPress={() => setIsAddModalVisible(false)}
+                onPress={() => {
+                  setIsAddModalVisible(false);
+                  setEditingGroupId(null);
+                  setNewGroupName('');
+                  setSelectedApps([]);
+                }}
               >
                 <X size={18} color={colors.text.secondary} />
               </TouchableOpacity>
             </View>
+
+            <ScrollView
+              style={styles.modalScrollView}
+              contentContainerStyle={styles.modalScrollContent}
+              showsVerticalScrollIndicator={false}
+            >
 
             {/* 아이콘 선택 */}
             <View style={styles.iconSelectSection}>
@@ -330,7 +428,14 @@ export const BlockingScreen = () => {
                       style={styles.selectedAppChip}
                       onPress={() => toggleAppSelection(packageName)}
                     >
-                      <Text style={styles.selectedAppIcon}>{appInfo?.icon}</Text>
+                      {appInfo?.icon && appInfo.icon.startsWith('data:image') ? (
+                        <Image
+                          source={{ uri: appInfo.icon }}
+                          style={styles.selectedAppIconImage}
+                        />
+                      ) : (
+                        <Text style={styles.selectedAppIcon}>{appInfo?.icon || '📱'}</Text>
+                      )}
                       <Text style={styles.selectedAppName} numberOfLines={1}>
                         {appInfo?.appName}
                       </Text>
@@ -364,11 +469,12 @@ export const BlockingScreen = () => {
                 }
                 style={styles.createButtonGradient}
               >
-                <Text style={styles.createButtonText}>그룹 만들기</Text>
+                <Text style={styles.createButtonText}>{editingGroupId ? '수정 완료' : '그룹 만들기'}</Text>
               </LinearGradient>
             </TouchableOpacity>
+            </ScrollView>
           </View>
-        </View>
+        </KeyboardAvoidingView>
       </Modal>
 
       {/* 앱 선택 모달 */}
@@ -435,8 +541,15 @@ export const BlockingScreen = () => {
                     onPress={() => toggleAppSelection(item.packageName)}
                     activeOpacity={0.7}
                   >
-                    <View style={[styles.appItemIcon, { backgroundColor: item.color + '20' }]}>
-                      <Text style={styles.appItemIconText}>{item.icon}</Text>
+                    <View style={styles.appItemIconContainer}>
+                      {item.icon && item.icon.startsWith('data:image') ? (
+                        <Image
+                          source={{ uri: item.icon }}
+                          style={styles.appItemIconImage}
+                        />
+                      ) : (
+                        <Text style={styles.appItemIconText}>{item.icon || '📱'}</Text>
+                      )}
                     </View>
                     <View style={styles.appItemInfo}>
                       <Text style={styles.appItemName}>{item.appName}</Text>
@@ -600,6 +713,26 @@ const styles = StyleSheet.create({
     flex: 1,
     flexDirection: 'row',
     alignItems: 'center',
+    justifyContent: 'space-between',
+  },
+  groupMainContent: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+  },
+  groupActions: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    marginRight: 8,
+  },
+  actionButton: {
+    width: 36,
+    height: 36,
+    borderRadius: 18,
+    backgroundColor: colors.background.tertiary,
+    justifyContent: 'center',
+    alignItems: 'center',
   },
   groupIconContainer: {
     width: 48,
@@ -654,6 +787,11 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     borderWidth: 2,
     borderColor: colors.background.secondary,
+  },
+  appPreviewIconImage: {
+    width: 28,
+    height: 28,
+    borderRadius: 8,
   },
   appPreviewIconText: {
     fontSize: 14,
@@ -734,9 +872,16 @@ const styles = StyleSheet.create({
     backgroundColor: colors.background.primary,
     borderTopLeftRadius: 24,
     borderTopRightRadius: 24,
-    padding: theme.spacing.lg,
     paddingTop: theme.spacing.sm,
     maxHeight: '90%',
+    flex: 1,
+  },
+  modalScrollView: {
+    flex: 1,
+  },
+  modalScrollContent: {
+    padding: theme.spacing.lg,
+    paddingBottom: theme.spacing.xxl,
   },
   modalHandle: {
     width: 40,
@@ -887,6 +1032,12 @@ const styles = StyleSheet.create({
     fontSize: 14,
     marginRight: 4,
   },
+  selectedAppIconImage: {
+    width: 20,
+    height: 20,
+    marginRight: 4,
+    borderRadius: 4,
+  },
   selectedAppName: {
     fontSize: theme.fontSize.sm,
     color: colors.primary[600],
@@ -981,12 +1132,18 @@ const styles = StyleSheet.create({
   appItemSelected: {
     backgroundColor: colors.primary[50],
   },
-  appItemIcon: {
+  appItemIconContainer: {
     width: 48,
     height: 48,
     borderRadius: 12,
     justifyContent: 'center',
     alignItems: 'center',
+    backgroundColor: colors.background.secondary,
+  },
+  appItemIconImage: {
+    width: 48,
+    height: 48,
+    borderRadius: 12,
   },
   appItemIconText: {
     fontSize: 24,
