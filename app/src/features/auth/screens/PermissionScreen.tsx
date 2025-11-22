@@ -1,9 +1,10 @@
 import React from 'react';
-import { View, Text, StyleSheet, TouchableOpacity, Platform } from 'react-native';
+import { View, Text, StyleSheet, TouchableOpacity, Platform, Alert } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Unlock, BarChart3, Bell, Lightbulb } from 'lucide-react-native';
 import { colors } from '../../../shared/theme/colors';
 import { theme } from '../../../shared/theme';
+import { useAuthStore } from '../../../core/store/useAuthStore';
 
 interface PermissionScreenProps {
   onComplete: () => void;
@@ -35,11 +36,32 @@ const permissions = [
 
 export const PermissionScreen = ({ onComplete }: PermissionScreenProps) => {
   const [grantedPermissions, setGrantedPermissions] = React.useState<string[]>([]);
+  const [isCompleting, setIsCompleting] = React.useState(false);
+  const completeOnboarding = useAuthStore((state) => state.completeOnboarding);
 
   const handlePermission = async (permissionId: string) => {
     // TODO: 실제 권한 요청 로직 구현
     // Platform.OS === 'android' 일 때만 접근성 권한 필요
     setGrantedPermissions([...grantedPermissions, permissionId]);
+  };
+
+  const handleComplete = async () => {
+    try {
+      setIsCompleting(true);
+      console.log('[PermissionScreen] 온보딩 완료 처리 시작');
+      await completeOnboarding();
+      console.log('[PermissionScreen] 온보딩 완료 처리 성공');
+      onComplete();
+    } catch (error) {
+      console.error('[PermissionScreen] 온보딩 완료 처리 실패:', error);
+      Alert.alert(
+        '오류',
+        '온보딩 완료 처리 중 오류가 발생했습니다. 다시 시도해주세요.',
+        [{ text: '확인' }]
+      );
+    } finally {
+      setIsCompleting(false);
+    }
   };
 
   const allRequiredGranted = permissions
@@ -113,10 +135,12 @@ export const PermissionScreen = ({ onComplete }: PermissionScreenProps) => {
             styles.continueButton,
             !allRequiredGranted && styles.continueButtonDisabled,
           ]}
-          onPress={onComplete}
-          disabled={!allRequiredGranted}
+          onPress={handleComplete}
+          disabled={!allRequiredGranted || isCompleting}
         >
-          <Text style={styles.continueButtonText}>계속하기</Text>
+          <Text style={styles.continueButtonText}>
+            {isCompleting ? '처리 중...' : '계속하기'}
+          </Text>
         </TouchableOpacity>
       </View>
     </SafeAreaView>
